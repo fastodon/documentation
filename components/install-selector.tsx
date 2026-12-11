@@ -301,7 +301,7 @@ const releases: Record<System, string> = {
   fedora: "Fedora 44+",
   arch: "Arch Linux",
   alpine: "Alpine 3.23+",
-  linux: "Linux, glibc 2.28+",
+  linux: "Linux, glibc 2.35+",
   "linux-musl": "Any Linux",
   macos: "macOS 11+",
   windows: "Windows 10+",
@@ -312,7 +312,6 @@ export function Requirements() {
   const choice = useChoice()
   let system = releases[choice.system]
   if (choice.method === "docker") system = osOf(choice.system) === "linux" ? "Docker Engine with Compose" : "Docker Desktop"
-  else if (choice.system === "linux" && choice.arch === "armv7") system = "Linux, glibc 2.35+"
   return (
     <div className="relative my-6 overflow-auto prose-no-margin">
       <table>
