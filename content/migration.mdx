@@ -1,0 +1,523 @@
+---
+title: Migrate from Mastodon
+---
+
+<InstallSelector lead="Migrate to" />
+
+Fastodon uses Mastodon's database, Redis, media and `.env.production` as they are.
+
+- **Mastodon** at the Fastodon release's version or older.
+- **PostgreSQL** 14+.
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl">
+
+For Mastodon in `/home/mastodon/live`, run by the `mastodon` user with systemd.
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+For Mastodon in `/home/mastodon/live`, run by the `mastodon` user. Run as root.
+
+</Only>
+
+<Only method="docker">
+
+For Mastodon's Docker Compose setup. If you changed its Compose file, compare it with Fastodon's.
+
+</Only>
+
+<div className="fd-steps [&_h2]:fd-step">
+
+## Back up
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl">
+
+```sh
+sudo -u postgres pg_dump -Fc mastodon_production > mastodon-backup.dump
+sudo cp /home/mastodon/live/.env.production ~/env.production.backup
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+su postgres -c 'pg_dump -Fc mastodon_production' > mastodon-backup.dump
+cp /home/mastodon/live/.env.production ~/env.production.backup
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+Set `old` to Mastodon's directory:
+
+```sh
+old=~/mastodon
+pg_dump -Fc mastodon_production > mastodon-backup.dump
+cp "$old/.env.production" ~/env.production.backup
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+Set `$old` to Mastodon's directory, and use your PostgreSQL version's folder:
+
+```powershell
+$old = "C:\mastodon"
+& "C:\Program Files\PostgreSQL\19\bin\pg_dump.exe" -U postgres -Fc -f mastodon-backup.dump mastodon_production
+Copy-Item "$old\.env.production" env.production.backup
+```
+
+</Only>
+
+<Only method="docker">
+
+From the directory with Mastodon's Compose file:
+
+```sh
+docker compose exec db pg_dump -U postgres -Fc -f /tmp/mastodon-backup.dump mastodon_production
+docker compose cp db:/tmp/mastodon-backup.dump .
+cp .env.production env.production.backup
+```
+
+</Only>
+
+## Download Fastodon
+
+<PlatformCode
+  os="linux macos"
+  code={`
+curl -fLO https://github.com/fastodon/fastodon/releases/download/{version}/{archive}
+tar -xzf {archive}
+cd {dir}
+`}
+/>
+
+<PlatformCode
+  os="windows"
+  lang="powershell"
+  code={`
+curl.exe -fLO https://github.com/fastodon/fastodon/releases/download/{version}/{archive}
+Expand-Archive {archive} -DestinationPath .
+cd {dir}
+`}
+/>
+
+<Only method="docker">
+
+Pull the image while Mastodon still runs:
+
+<ReleaseCode
+  code={`
+docker pull fastodon/fastodon:{tag}
+`}
+/>
+
+</Only>
+
+## Replace Mastodon
+
+With media in object storage, skip the `public/system` line.
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl">
+
+```sh
+sudo systemctl disable --now mastodon-web mastodon-sidekiq mastodon-streaming
+sudo mv /home/mastodon/live /home/mastodon/mastodon-live
+sudo install -m 0755 bin/mastodon /usr/local/bin/
+sudo mkdir -p /home/mastodon/live
+sudo cp -R share/mastodon/. /home/mastodon/live/
+sudo cp -a /home/mastodon/mastodon-live/.env.production /home/mastodon/live/
+sudo mv /home/mastodon/mastodon-live/public/system /home/mastodon/live/public/system
+sudo chown -R mastodon:mastodon /home/mastodon/live
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+Stop Mastodon's web, Sidekiq and streaming processes, then:
+
+```sh
+mv /home/mastodon/live /home/mastodon/mastodon-live
+install -m 0755 bin/mastodon /usr/local/bin/
+mkdir -p /home/mastodon/live
+cp -R share/mastodon/. /home/mastodon/live/
+cp -a /home/mastodon/mastodon-live/.env.production /home/mastodon/live/
+mv /home/mastodon/mastodon-live/public/system /home/mastodon/live/public/system
+chown -R mastodon:mastodon /home/mastodon/live
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+Stop Mastodon's web, Sidekiq and streaming processes, then:
+
+```sh
+sudo mkdir -p /usr/local/bin
+sudo install -m 0755 bin/mastodon /usr/local/bin/
+mkdir -p ~/fastodon
+cp -R share/mastodon/. ~/fastodon/
+cp "$old/.env.production" ~/fastodon/
+mv "$old/public/system" ~/fastodon/public/system
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+Stop Mastodon's web, Sidekiq and streaming processes, then:
+
+```powershell
+New-Item -ItemType Directory -Force C:\fastodon\bin, C:\fastodon\live | Out-Null
+Copy-Item bin\mastodon.exe C:\fastodon\bin\
+Copy-Item -Recurse share\mastodon\* C:\fastodon\live\
+Copy-Item "$old\.env.production" C:\fastodon\live\
+Move-Item "$old\public\system" C:\fastodon\live\public\system
+$env:Path += ";C:\fastodon\bin"
+```
+
+If `DB_HOST` in `.env.production` is a socket path, change it to `localhost`.
+
+</Only>
+
+<Only method="docker" os="linux macos">
+
+<ReleaseCode
+  code={`
+docker compose down
+mv docker-compose.yml docker-compose.mastodon.yml
+curl -fLO https://raw.githubusercontent.com/fastodon/fastodon/main/crates/server/deploy/compose.yml
+echo "MASTODON_IMAGE=fastodon/fastodon:{tag}" >> .env
+echo "POSTGRES_VERSION=14" >> .env
+`}
+/>
+
+</Only>
+
+<Only method="docker" os="windows">
+
+<ReleaseCode
+  lang="powershell"
+  code={`
+docker compose down
+Move-Item docker-compose.yml docker-compose.mastodon.yml
+curl.exe -fLO https://raw.githubusercontent.com/fastodon/fastodon/main/crates/server/deploy/compose.yml
+Add-Content .env "MASTODON_IMAGE=fastodon/fastodon:{tag}" -Encoding ascii
+Add-Content .env "POSTGRES_VERSION=14" -Encoding ascii
+`}
+/>
+
+</Only>
+
+<Only method="docker">
+
+`POSTGRES_VERSION=14` keeps Mastodon's database where it is. Use your version if you changed it.
+
+</Only>
+
+## Migrate and start
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl">
+
+```sh
+sudo -u mastodon env RAILS_ROOT=/home/mastodon/live mastodon migrate
+sudo cp systemd/mastodon.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now mastodon
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+su mastodon -c 'cd ~/live && mastodon migrate'
+```
+
+Then add the OpenRC service and start it, as in [Start Fastodon](/#start-fastodon).
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+cd ~/fastodon && mastodon migrate
+```
+
+Then [start Fastodon](/#start-fastodon).
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+cd C:\fastodon\live
+mastodon migrate
+```
+
+Then [start Fastodon](/#start-fastodon).
+
+</Only>
+
+<Only method="docker">
+
+```sh
+docker compose run --rm mastodon mastodon migrate
+docker compose up -d
+```
+
+</Only>
+
+## Update nginx or Caddy
+
+Streaming moves from port 4000 to Fastodon's port 3000.
+
+<Only system="debian ubuntu fedora arch linux linux-musl">
+
+With nginx:
+
+```sh
+sudo grep -rl 127.0.0.1:4000 /etc/nginx | sudo xargs -r sed -i 's/127.0.0.1:4000/127.0.0.1:3000/'
+sudo systemctl reload nginx
+```
+
+With Caddy:
+
+```sh
+sudo sed -i -E 's/(127.0.0.1|localhost):4000/\1:3000/' /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+```
+
+</Only>
+
+<Only system="alpine">
+
+With nginx:
+
+```sh
+grep -rl 127.0.0.1:4000 /etc/nginx | xargs -r sed -i 's/127.0.0.1:4000/127.0.0.1:3000/'
+rc-service nginx reload
+```
+
+With Caddy:
+
+```sh
+sed -i -E 's/(127.0.0.1|localhost):4000/\1:3000/' /etc/caddy/Caddyfile
+rc-service caddy reload
+```
+
+</Only>
+
+<Only os="macos windows">
+
+In nginx's or Caddy's config, change `127.0.0.1:4000` to `127.0.0.1:3000`, then reload it.
+
+</Only>
+
+To check, open `https://social.example.com/api/v1/streaming/health` with your domain: it shows `OK`.
+
+</div>
+
+## With almost no downtime
+
+From Mastodon 4.3 or newer, run the migrations in two parts, as an
+[upgrade without downtime](/upgrade#without-downtime) does: the first while Mastodon still serves.
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl">
+
+```sh
+# While Mastodon runs: install Fastodon beside it and run the first part
+sudo install -m 0755 bin/mastodon /usr/local/bin/
+sudo mkdir -p /home/mastodon/fastodon-live
+sudo cp -R share/mastodon/. /home/mastodon/fastodon-live/
+sudo cp -a /home/mastodon/live/.env.production /home/mastodon/fastodon-live/
+sudo chown -R mastodon:mastodon /home/mastodon/fastodon-live
+sudo -u mastodon env RAILS_ROOT=/home/mastodon/fastodon-live \
+  SKIP_POST_DEPLOYMENT_MIGRATIONS=true mastodon migrate
+
+# Switch over
+sudo systemctl disable --now mastodon-web mastodon-sidekiq mastodon-streaming
+sudo mv /home/mastodon/live /home/mastodon/mastodon-live
+sudo mv /home/mastodon/fastodon-live /home/mastodon/live
+sudo mv /home/mastodon/mastodon-live/public/system /home/mastodon/live/public/system
+sudo cp systemd/mastodon.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now mastodon
+```
+
+[Update nginx or Caddy](#update-nginx-or-caddy), then run the rest of the migrations:
+
+```sh
+sudo -u mastodon env RAILS_ROOT=/home/mastodon/live mastodon migrate
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+# While Mastodon runs: install Fastodon beside it and run the first part
+install -m 0755 bin/mastodon /usr/local/bin/
+mkdir -p /home/mastodon/fastodon-live
+cp -R share/mastodon/. /home/mastodon/fastodon-live/
+cp -a /home/mastodon/live/.env.production /home/mastodon/fastodon-live/
+chown -R mastodon:mastodon /home/mastodon/fastodon-live
+su mastodon -c 'cd ~/fastodon-live && SKIP_POST_DEPLOYMENT_MIGRATIONS=true mastodon migrate'
+
+# Stop Mastodon's processes, then switch over
+mv /home/mastodon/live /home/mastodon/mastodon-live
+mv /home/mastodon/fastodon-live /home/mastodon/live
+mv /home/mastodon/mastodon-live/public/system /home/mastodon/live/public/system
+```
+
+[Start Fastodon](/#start-fastodon), [update nginx or Caddy](#update-nginx-or-caddy), then run the
+rest of the migrations:
+
+```sh
+su mastodon -c 'cd ~/live && mastodon migrate'
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+# While Mastodon runs: put Fastodon in place and run the first part
+sudo install -m 0755 bin/mastodon /usr/local/bin/
+mkdir -p ~/fastodon
+cp -R share/mastodon/. ~/fastodon/
+cp "$old/.env.production" ~/fastodon/
+cd ~/fastodon && SKIP_POST_DEPLOYMENT_MIGRATIONS=true mastodon migrate
+
+# Stop Mastodon's processes, then move the media over
+mv "$old/public/system" ~/fastodon/public/system
+```
+
+[Start Fastodon](/#start-fastodon), [update nginx or Caddy](#update-nginx-or-caddy), then run the
+rest of the migrations:
+
+```sh
+cd ~/fastodon && mastodon migrate
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+# While Mastodon runs: put Fastodon in place and run the first part
+New-Item -ItemType Directory -Force C:\fastodon\bin, C:\fastodon\live | Out-Null
+Copy-Item bin\mastodon.exe C:\fastodon\bin\
+Copy-Item -Recurse share\mastodon\* C:\fastodon\live\
+Copy-Item "$old\.env.production" C:\fastodon\live\
+$env:Path += ";C:\fastodon\bin"
+cd C:\fastodon\live
+$env:SKIP_POST_DEPLOYMENT_MIGRATIONS = "true"; mastodon migrate; Remove-Item Env:SKIP_POST_DEPLOYMENT_MIGRATIONS
+
+# Stop Mastodon's processes, then move the media over
+Move-Item "$old\public\system" C:\fastodon\live\public\system
+```
+
+[Start Fastodon](/#start-fastodon), [update nginx or Caddy](#update-nginx-or-caddy), then run the
+rest of the migrations:
+
+```powershell
+cd C:\fastodon\live
+mastodon migrate
+```
+
+</Only>
+
+<Only method="docker">
+
+Set Mastodon's Compose file aside and get Fastodon's as above, but leave Mastodon running:
+
+```sh
+docker compose run --rm --no-deps -e SKIP_POST_DEPLOYMENT_MIGRATIONS=true mastodon mastodon migrate
+docker compose -f docker-compose.mastodon.yml rm --stop --force web sidekiq
+docker compose up -d
+```
+
+Mastodon's streaming keeps running until you [update nginx or Caddy](#update-nginx-or-caddy). Then
+stop it and run the rest of the migrations:
+
+```sh
+docker compose -f docker-compose.mastodon.yml rm --stop --force streaming
+docker compose run --rm mastodon mastodon migrate
+```
+
+</Only>
+
+## Switching back
+
+Mastodon runs on the same database, so nothing is lost.
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl">
+
+```sh
+sudo systemctl disable --now mastodon
+sudo mv /home/mastodon/live/public/system /home/mastodon/mastodon-live/public/system
+sudo cp -a /home/mastodon/live/.env.production /home/mastodon/mastodon-live/
+sudo mv /home/mastodon/live /home/mastodon/fastodon-live
+sudo mv /home/mastodon/mastodon-live /home/mastodon/live
+sudo systemctl enable --now mastodon-web mastodon-sidekiq mastodon-streaming
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+rc-service mastodon stop
+rc-update del mastodon default
+mv /home/mastodon/live/public/system /home/mastodon/mastodon-live/public/system
+cp -a /home/mastodon/live/.env.production /home/mastodon/mastodon-live/
+mv /home/mastodon/live /home/mastodon/fastodon-live
+mv /home/mastodon/mastodon-live /home/mastodon/live
+```
+
+Then start Mastodon's web, Sidekiq and streaming processes.
+
+</Only>
+
+<Only method="binary" os="macos">
+
+Stop `mastodon server`, then:
+
+```sh
+mv ~/fastodon/public/system "$old/public/system"
+cp ~/fastodon/.env.production "$old/"
+```
+
+Then start Mastodon's web, Sidekiq and streaming processes.
+
+</Only>
+
+<Only method="binary" os="windows">
+
+Stop `mastodon server`, then:
+
+```powershell
+Move-Item C:\fastodon\live\public\system "$old\public\system"
+Copy-Item C:\fastodon\live\.env.production "$old\"
+```
+
+Then start Mastodon's web, Sidekiq and streaming processes.
+
+</Only>
+
+<Only method="docker">
+
+```sh
+docker compose down
+mv compose.yml compose.fastodon.yml
+mv docker-compose.mastodon.yml docker-compose.yml
+docker compose up -d
+```
+
+</Only>

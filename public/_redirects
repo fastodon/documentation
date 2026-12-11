@@ -1,0 +1,7 @@
+# Cloudflare Pages: the four install pages became one, at the docs root.
+/install/binary     /                        301
+/install/configure  /#set-up-the-instance    301
+/install/systemd    /#start-fastodon         301
+/install/docker     /?method=docker          301
+/install/*          /                        301
+/install            /                        301

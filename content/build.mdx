@@ -1,0 +1,44 @@
+---
+title: Build from source
+---
+
+## Requirements
+
+- [Rust](https://rustup.rs) 1.94+
+- Bun, at the version in `package.json`
+- On Linux: clang, lld and Perl
+
+## Build
+
+```sh
+git clone https://github.com/fastodon/fastodon.git
+cd fastodon
+bun install --frozen-lockfile
+bun run build:production
+cargo build --locked --release -p mastodon --bins --features vendored-openssl
+```
+
+## Package
+
+```sh
+share=share/mastodon
+mkdir -p "$share/app/assets" "$share/config" "$share/tmp" bin
+cp -a public "$share/public"
+cp -a app/assets/images app/assets/material-icons app/assets/phosphor-icons "$share/app/assets/"
+cp -a config/locales config/templates "$share/config/"
+install -m 0644 config/settings.yml config/themes.yml config/vite.yml "$share/config/"
+cp target/release/mastodon bin/
+RAILS_ROOT="$PWD/$share" bin/mastodon assets-generate-static-pages
+```
+
+`bin/` and `share/mastodon/` match a release archive: [install them](/#put-the-files-in-place).
+
+## Container image
+
+Needs a Linux glibc build:
+
+```sh
+mkdir -p package
+cp -a bin share package/
+docker build -f crates/server/deploy/Dockerfile -t fastodon:local package
+```

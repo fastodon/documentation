@@ -1,0 +1,274 @@
+---
+title: Upgrade
+---
+
+<InstallSelector lead="Upgrade to" />
+
+Check the [release notes](https://github.com/fastodon/fastodon/releases) for extra steps first.
+
+<div className="fd-steps [&_h2]:fd-step">
+
+## Back up the database
+
+<Only method="binary" system="ubuntu debian fedora arch linux linux-musl">
+
+```sh
+sudo -u postgres pg_dump -Fc mastodon_production > fastodon-backup.dump
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+su postgres -c 'pg_dump -Fc mastodon_production' > fastodon-backup.dump
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+"$(brew --prefix postgresql@19)/bin/pg_dump" -Fc mastodon_production > fastodon-backup.dump
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+& "C:\Program Files\PostgreSQL\19\bin\pg_dump.exe" -U postgres -Fc -f fastodon-backup.dump mastodon_production
+```
+
+</Only>
+
+<Only method="docker">
+
+```sh
+docker compose exec db pg_dump -U postgres -Fc -f /tmp/fastodon-backup.dump mastodon_production
+docker compose cp db:/tmp/fastodon-backup.dump .
+```
+
+</Only>
+
+Use your `DB_NAME` if it differs. Keep a copy of `.env.production`.
+
+## Get the new release
+
+<PlatformCode
+  os="linux macos"
+  code={`
+curl -fLO https://github.com/fastodon/fastodon/releases/download/{version}/{archive}
+tar -xzf {archive}
+cd {dir}
+`}
+/>
+
+<PlatformCode
+  os="windows"
+  lang="powershell"
+  code={`
+curl.exe -fLO https://github.com/fastodon/fastodon/releases/download/{version}/{archive}
+Expand-Archive {archive} -DestinationPath .
+cd {dir}
+`}
+/>
+
+<Only method="binary" system="ubuntu debian fedora arch linux linux-musl">
+
+```sh
+sudo install -m 0755 bin/mastodon /usr/local/bin/
+sudo cp -R share/mastodon/. /home/mastodon/live/
+sudo chown -R mastodon:mastodon /home/mastodon/live
+sudo cp systemd/mastodon.service /etc/systemd/system/
+sudo systemctl daemon-reload
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+install -m 0755 bin/mastodon /usr/local/bin/
+cp -R share/mastodon/. /home/mastodon/live/
+chown -R mastodon:mastodon /home/mastodon/live
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+sudo install -m 0755 bin/mastodon /usr/local/bin/
+cp -R share/mastodon/. ~/fastodon/
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+Copy-Item bin\mastodon.exe C:\fastodon\bin\
+Copy-Item -Recurse -Force share\mastodon\* C:\fastodon\live\
+```
+
+</Only>
+
+<Only method="docker">
+
+Set the new image in `.env`, then pull it:
+
+<ReleaseCode
+  lang="ini"
+  code={`
+MASTODON_IMAGE=fastodon/fastodon:{tag}
+`}
+/>
+
+```sh
+docker compose pull
+```
+
+If the release notes say the Compose file changed, download it again as in
+[Download Fastodon](/#download-fastodon).
+
+</Only>
+
+## Migrate and restart
+
+<Only method="binary" system="ubuntu debian fedora arch linux linux-musl">
+
+```sh
+sudo -u mastodon env RAILS_ROOT=/home/mastodon/live mastodon migrate
+sudo systemctl restart mastodon
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+su mastodon -c 'cd ~/live && mastodon migrate'
+rc-service mastodon restart
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+Stop the three processes, then migrate and [start them again](/#start-fastodon):
+
+```sh
+cd ~/fastodon && mastodon migrate
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+Stop the three processes, then migrate and [start them again](/#start-fastodon):
+
+```powershell
+cd C:\fastodon\live
+mastodon migrate
+```
+
+</Only>
+
+<Only method="docker">
+
+```sh
+docker compose run --rm mastodon mastodon migrate
+docker compose up -d
+```
+
+</Only>
+
+</div>
+
+## Without downtime
+
+Run the migrations in two parts: first with `SKIP_POST_DEPLOYMENT_MIGRATIONS=true` while the old
+release still serves, then restart, then the rest.
+
+<Only method="binary" system="ubuntu debian fedora arch linux linux-musl">
+
+```sh
+sudo -u mastodon env RAILS_ROOT=/home/mastodon/live \
+  SKIP_POST_DEPLOYMENT_MIGRATIONS=true mastodon migrate
+sudo systemctl restart mastodon
+sudo -u mastodon env RAILS_ROOT=/home/mastodon/live mastodon migrate
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+su mastodon -c 'cd ~/live && SKIP_POST_DEPLOYMENT_MIGRATIONS=true mastodon migrate'
+rc-service mastodon restart
+su mastodon -c 'cd ~/live && mastodon migrate'
+```
+
+</Only>
+
+<Only method="docker">
+
+```sh
+docker compose run --rm -e SKIP_POST_DEPLOYMENT_MIGRATIONS=true mastodon mastodon migrate
+docker compose up -d
+docker compose run --rm mastodon mastodon migrate
+```
+
+</Only>
+
+## If something goes wrong
+
+Stop Fastodon, restore the dump, and go back to the previous release.
+
+<Only method="binary" system="ubuntu debian fedora arch linux linux-musl">
+
+```sh
+sudo systemctl stop mastodon
+sudo -u postgres pg_restore --clean --if-exists -d mastodon_production < fastodon-backup.dump
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+rc-service mastodon stop
+su postgres -c 'pg_restore --clean --if-exists -d mastodon_production' < fastodon-backup.dump
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+"$(brew --prefix postgresql@19)/bin/pg_restore" --clean --if-exists -d mastodon_production fastodon-backup.dump
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+& "C:\Program Files\PostgreSQL\19\bin\pg_restore.exe" -U postgres --clean --if-exists -d mastodon_production fastodon-backup.dump
+```
+
+</Only>
+
+<Only method="docker">
+
+Put the previous tag back in `.env`, then:
+
+```sh
+docker compose stop mastodon
+docker compose cp fastodon-backup.dump db:/tmp/fastodon-backup.dump
+docker compose exec db pg_restore -U postgres --clean --if-exists -d mastodon_production /tmp/fastodon-backup.dump
+docker compose up -d
+```
+
+</Only>

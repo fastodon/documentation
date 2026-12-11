@@ -1,0 +1,55 @@
+@import "tailwindcss";
+/* The brand tokens come first: they clear Tailwind's palette, and Fumadocs only uses its own fd-* colours. */
+@import "./theme.css";
+@import "fumadocs-ui/css/lib/default-colors.css";
+@import "fumadocs-ui/css/preset.css";
+
+/* Dark only: Fumadocs' colours from fastodon.org's nightshade, with blurple as the accent. */
+@theme {
+  /* No shadows: borders separate the popovers and dialogs. */
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+}
+
+:root,
+.dark {
+  color-scheme: dark;
+  /* Near black, tinted with fastodon.org's nightshade-900 (#1d0023), for contrast. */
+  --fd-base: #060008;
+  --color-fd-background: var(--fd-base);
+  --color-fd-foreground: #ffffff;
+  --color-fd-muted: color-mix(in oklab, #4e155a 30%, var(--fd-base)); /* nightshade-600 */
+  --color-fd-muted-foreground: #c9a3d2; /* nightshade-100, lighter */
+  --color-fd-popover: color-mix(in oklab, #4e155a 22%, var(--fd-base));
+  --color-fd-popover-foreground: #ffffff;
+  --color-fd-card: color-mix(in oklab, #4e155a 18%, var(--fd-base));
+  --color-fd-card-foreground: #ffffff;
+  --color-fd-border: color-mix(in oklab, #4e155a 60%, var(--fd-base));
+  --color-fd-primary: #858afa; /* blurple-300 */
+  --color-fd-primary-foreground: var(--fd-base);
+  --color-fd-secondary: color-mix(in oklab, #4e155a 30%, var(--fd-base));
+  --color-fd-secondary-foreground: #ffffff;
+  --color-fd-accent: color-mix(in oklab, #4e155a 50%, var(--fd-base));
+  --color-fd-accent-foreground: #ffffff;
+  --color-fd-ring: #858afa;
+  --color-fd-overlay: rgb(0 0 0 / 0.5);
+}
+
+@layer base {
+  /* The brand theme paints the body white. */
+  body {
+    @apply bg-fd-background text-fd-foreground;
+  }
+}
+
+/* Bold headings, as on joinmastodon.org and fastodon.org. Unlayered, to outrank Fumadocs' font utilities. */
+#nd-page h1,
+.prose :is(h2, h3, h4) {
+  font-weight: 700;
+}
+
+/* No hairline under the menu bar. */
+#nd-subnav [data-header-body] {
+  border-bottom-width: 0;
+}

@@ -1,0 +1,821 @@
+---
+title: Install Fastodon
+---
+
+<InstallSelector />
+
+## Requirements
+
+<Requirements />
+
+You also need:
+
+- **A domain** whose DNS `A`/`AAAA` records point at the server. It can't change later.
+- **An SMTP service** for emails.
+- **Ports 80 and 443** open.
+
+<div className="fd-steps [&_h2]:fd-step">
+
+## Install the dependencies
+
+<Only method="binary" system="ubuntu debian">
+
+```sh
+sudo apt update
+sudo apt install postgresql redis-server ffmpeg libvips-tools
+sudo -u postgres createuser --createdb mastodon
+```
+
+</Only>
+
+<Only method="binary" system="fedora">
+
+```sh
+sudo dnf install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm
+sudo dnf install --allowerasing postgresql-server valkey ffmpeg vips-tools
+sudo postgresql-setup --initdb
+sudo systemctl enable --now postgresql valkey
+sudo -u postgres createuser --createdb mastodon
+```
+
+</Only>
+
+<Only method="binary" system="arch">
+
+```sh
+sudo pacman -S --needed postgresql valkey ffmpeg libvips
+sudo -u postgres initdb -D /var/lib/postgres/data
+sudo systemctl enable --now postgresql valkey
+sudo -u postgres createuser --createdb mastodon
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+As root, with the community repository enabled:
+
+```sh
+apk add curl postgresql19 valkey ffmpeg vips-tools
+rc-update add postgresql default
+rc-update add valkey default
+rc-service postgresql start
+rc-service valkey start
+su postgres -c 'createuser --createdb mastodon'
+```
+
+Alpine has no plain `postgresql` package, only one per version. `postgresql19` is in Alpine 3.25;
+on another release, use the newest that `apk search postgresql1` lists (14 or newer).
+
+</Only>
+
+<Only method="binary" system="linux linux-musl">
+
+Install and start PostgreSQL 14+ and Redis or Valkey, install ffmpeg and libvips 8.13+, then:
+
+```sh
+sudo -u postgres createuser --createdb mastodon
+vips --version
+```
+
+If `vips` isn't on the `PATH`, set `VIPS_BINARY` to it.
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+brew install postgresql@19 redis ffmpeg vips
+brew services start postgresql@19
+brew services start redis
+"$(brew --prefix postgresql@19)/bin/createuser" --createdb mastodon
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+- **PostgreSQL**: the [installer](https://www.postgresql.org/download/windows/).
+- **Redis**: [Memurai](https://www.memurai.com), or Redis in WSL.
+- **ffmpeg**: `winget install Gyan.FFmpeg`.
+- **libvips**: a [Windows build](https://github.com/libvips/build-win64-mxe/releases), with its `bin`
+  folder on the `Path`.
+
+Then create the database role, with a password:
+
+```powershell
+& "C:\Program Files\PostgreSQL\19\bin\createuser.exe" -U postgres --createdb --pwprompt mastodon
+```
+
+</Only>
+
+<Only method="docker" system="ubuntu debian">
+
+With Docker's install script:
+
+```sh
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+</Only>
+
+<Only method="docker" system="fedora">
+
+With Docker's install script:
+
+```sh
+curl -fsSL https://get.docker.com | sudo sh
+sudo systemctl enable --now docker
+```
+
+</Only>
+
+<Only method="docker" system="arch">
+
+```sh
+sudo pacman -S --needed docker docker-compose
+sudo systemctl enable --now docker
+```
+
+</Only>
+
+<Only method="docker" system="alpine">
+
+As root:
+
+```sh
+apk add curl docker docker-cli-compose
+rc-update add docker default
+rc-service docker start
+```
+
+</Only>
+
+<Only method="docker" system="linux linux-musl">
+
+Install [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin, then check:
+
+```sh
+docker compose version
+```
+
+</Only>
+
+<Only method="docker" os="macos windows">
+
+Install and start [Docker Desktop](https://docs.docker.com/desktop/).
+
+</Only>
+
+## Download Fastodon
+
+<PlatformCode
+  os="linux macos"
+  code={`
+curl -fLO https://github.com/fastodon/fastodon/releases/download/{version}/{archive}
+tar -xzf {archive}
+cd {dir}
+`}
+/>
+
+<PlatformCode
+  os="windows"
+  lang="powershell"
+  code={`
+curl.exe -fLO https://github.com/fastodon/fastodon/releases/download/{version}/{archive}
+Expand-Archive {archive} -DestinationPath .
+cd {dir}
+`}
+/>
+
+<Only method="binary" os="macos">
+
+Downloaded in a browser? Run `xattr -dr com.apple.quarantine` on the directory.
+
+</Only>
+
+<Only method="docker" os="linux macos">
+
+<ReleaseCode
+  code={`
+mkdir fastodon && cd fastodon
+curl -fLO https://raw.githubusercontent.com/fastodon/fastodon/main/crates/server/deploy/compose.yml
+echo "MASTODON_IMAGE=fastodon/fastodon:{tag}" > .env
+`}
+/>
+
+</Only>
+
+<Only method="docker" os="windows">
+
+<ReleaseCode
+  lang="powershell"
+  code={`
+mkdir fastodon; cd fastodon
+curl.exe -fLO https://raw.githubusercontent.com/fastodon/fastodon/main/crates/server/deploy/compose.yml
+Set-Content .env "MASTODON_IMAGE=fastodon/fastodon:{tag}" -Encoding ascii
+`}
+/>
+
+</Only>
+
+## Put the files in place
+
+<Only method="binary" system="ubuntu debian fedora arch linux linux-musl">
+
+```sh
+sudo useradd --create-home --shell /bin/bash mastodon
+sudo install -m 0755 bin/mastodon /usr/local/bin/
+sudo mkdir -p /home/mastodon/live
+sudo cp -R share/mastodon/. /home/mastodon/live/
+sudo chown -R mastodon:mastodon /home/mastodon/live
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+adduser -D mastodon
+install -m 0755 bin/mastodon /usr/local/bin/
+mkdir -p /home/mastodon/live
+cp -R share/mastodon/. /home/mastodon/live/
+chown -R mastodon:mastodon /home/mastodon/live
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+sudo mkdir -p /usr/local/bin
+sudo install -m 0755 bin/mastodon /usr/local/bin/
+mkdir -p ~/fastodon
+cp -R share/mastodon/. ~/fastodon/
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+New-Item -ItemType Directory -Force C:\fastodon\bin, C:\fastodon\live | Out-Null
+Copy-Item bin\mastodon.exe C:\fastodon\bin\
+Copy-Item -Recurse share\mastodon\* C:\fastodon\live\
+$env:Path += ";C:\fastodon\bin"
+```
+
+To keep it, add `C:\fastodon\bin` to `Path` in System Properties.
+
+</Only>
+
+<Only method="docker" system="ubuntu debian fedora arch linux linux-musl">
+
+```sh
+mkdir -p public/system
+sudo chown -R 991:991 public/system
+touch .env.production
+```
+
+</Only>
+
+<Only method="docker" system="alpine">
+
+```sh
+mkdir -p public/system
+chown -R 991:991 public/system
+touch .env.production
+```
+
+</Only>
+
+<Only method="docker" os="macos">
+
+```sh
+mkdir -p public/system
+touch .env.production
+```
+
+</Only>
+
+<Only method="docker" os="windows">
+
+```powershell
+New-Item -ItemType Directory -Force public\system | Out-Null
+New-Item -ItemType File .env.production | Out-Null
+```
+
+</Only>
+
+## Set up the instance
+
+Run the setup wizard:
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl">
+
+```sh
+sudo -iu mastodon
+cd ~/live
+mastodon setup
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+su - mastodon
+cd live
+mastodon setup
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+cd ~/fastodon
+mastodon setup
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+cd C:\fastodon\live
+mastodon setup
+```
+
+</Only>
+
+<Only method="docker">
+
+```sh
+docker compose run --rm mastodon mastodon setup
+```
+
+</Only>
+
+Answer its questions:
+
+| Question | Answer |
+| --- | --- |
+| Domain name | Your domain, such as `social.example.com` |
+| Single user mode | **No**, unless the server is just for you |
+
+<Only method="binary" os="linux macos">
+
+| Question | Answer |
+| --- | --- |
+| Using Docker | **No** |
+| PostgreSQL and Redis | Press Enter to keep each default |
+
+</Only>
+
+<Only method="binary" os="windows">
+
+| Question | Answer |
+| --- | --- |
+| Using Docker | **No** |
+| PostgreSQL host | `localhost` |
+| PostgreSQL user and password | `mastodon`, and the password you gave it |
+| Redis | Press Enter to keep each default |
+
+</Only>
+
+<Only method="docker">
+
+| Question | Answer |
+| --- | --- |
+| Using Docker | **Yes** |
+| PostgreSQL and Redis | Press Enter to keep each default |
+
+</Only>
+
+| Question | Answer |
+| --- | --- |
+| Store uploaded files on the cloud | **No** keeps them on this server |
+| Send e-mails from localhost | **No**, then your email service's server, port, username and password |
+| Save configuration, prepare the database | **Yes** |
+| Create an admin user | **Yes**, then a username and your email. **Write down the password it prints.** |
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl alpine">
+
+Then serve static files and go back to your user:
+
+```sh
+echo "RAILS_SERVE_STATIC_FILES=true" >> .env.production
+exit
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+Then serve static files:
+
+```sh
+echo "RAILS_SERVE_STATIC_FILES=true" >> .env.production
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+Then serve static files:
+
+```powershell
+Add-Content .env.production "RAILS_SERVE_STATIC_FILES=true" -Encoding ascii
+```
+
+</Only>
+
+<Only method="docker">
+
+Then **copy the configuration it printed into `.env.production`**, next to `compose.yml`.
+
+</Only>
+
+Skipped the admin account? Create it; it prints the password:
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl">
+
+```sh
+sudo -u mastodon env RAILS_ROOT=/home/mastodon/live \
+  mastodon accounts create admin --email you@example.com --confirmed --approve --role Owner
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+su mastodon -c 'cd ~/live && mastodon accounts create admin --email you@example.com --confirmed --approve --role Owner'
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+mastodon accounts create admin --email you@example.com --confirmed --approve --role Owner
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+mastodon accounts create admin --email you@example.com --confirmed --approve --role Owner
+```
+
+</Only>
+
+<Only method="docker">
+
+```sh
+docker compose run --rm mastodon mastodon accounts create admin --email you@example.com --confirmed --approve --role Owner
+```
+
+</Only>
+
+## Start Fastodon
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl">
+
+```sh
+sudo cp systemd/mastodon.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now mastodon
+systemctl status mastodon
+```
+
+It should be **active (running)**; if not, check `journalctl -u mastodon`.
+
+On a small server, lower the 25 parallel jobs with `sudo systemctl edit mastodon`:
+
+```ini
+[Service]
+Environment=SIDEKIQ_CONCURRENCY=10
+```
+
+</Only>
+
+<Only method="binary" system="linux linux-musl">
+
+Without systemd, run `mastodon server` from your init system, with the environment
+`systemd/mastodon.service` sets.
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+Add the OpenRC service:
+
+```sh
+cat > /etc/init.d/mastodon <<'EOF'
+#!/sbin/openrc-run
+description="Fastodon"
+supervisor=supervise-daemon
+command=/usr/local/bin/mastodon
+command_args="server"
+command_user=mastodon:mastodon
+directory=/home/mastodon/live
+output_log="/var/log/mastodon/mastodon.log"
+error_log="/var/log/mastodon/mastodon.log"
+rc_ulimit="-n 65536"
+supervise_daemon_args="--env RAILS_ROOT=/home/mastodon/live --env BIND=127.0.0.1 --env PORT=3000"
+
+depend() {
+  need net
+  after postgresql valkey
+}
+
+start_pre() {
+  checkpath -d -o mastodon:mastodon /var/log/mastodon
+}
+EOF
+chmod +x /etc/init.d/mastodon
+rc-update add mastodon default
+rc-service mastodon start
+```
+
+The log is `/var/log/mastodon/mastodon.log`.
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+cd ~/fastodon && BIND=127.0.0.1 PORT=3000 mastodon server
+```
+
+To keep it running after you log out, run it from `launchd`.
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+cd C:\fastodon\live; $env:BIND = "127.0.0.1"; $env:PORT = "3000"; mastodon server
+```
+
+To run it without a window, install it as a service with a service wrapper.
+
+</Only>
+
+<Only method="docker">
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+Each should be **running**; if not, check `docker compose logs mastodon`.
+
+</Only>
+
+## Turn on HTTPS
+
+[Caddy](https://caddyserver.com) gets the certificate by itself.
+
+<Only method="binary">
+
+Install it:
+
+</Only>
+
+<Only method="binary" system="debian ubuntu">
+
+```sh
+sudo apt install caddy
+```
+
+</Only>
+
+<Only method="binary" system="fedora">
+
+```sh
+sudo dnf install caddy
+```
+
+</Only>
+
+<Only method="binary" system="arch">
+
+```sh
+sudo pacman -S --needed caddy
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+apk add caddy
+rc-update add caddy default
+```
+
+</Only>
+
+<Only method="binary" system="linux linux-musl">
+
+Install the `caddy` package with your package manager.
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+brew install caddy
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+Download `caddy.exe` for Windows from [caddyserver.com](https://caddyserver.com/download).
+
+</Only>
+
+<Only method="binary" os="linux">
+
+Replace the contents of `/etc/caddy/Caddyfile` with this, using your domain:
+
+</Only>
+
+<Only method="binary" os="macos">
+
+Replace the contents of `$(brew --prefix)/etc/Caddyfile` with this, using your domain:
+
+</Only>
+
+<Only method="binary" os="windows">
+
+Save this as `Caddyfile` next to `caddy.exe`, using your domain:
+
+</Only>
+
+<Only method="binary">
+
+```text
+social.example.com {
+	reverse_proxy 127.0.0.1:3000
+}
+```
+
+Then restart Caddy:
+
+</Only>
+
+<Only method="binary" system="debian ubuntu fedora arch linux linux-musl">
+
+```sh
+sudo systemctl enable caddy
+sudo systemctl restart caddy
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+rc-service caddy restart
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+brew services restart caddy
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+.\caddy.exe run
+```
+
+</Only>
+
+<Only method="binary" system="debian ubuntu">
+
+If the `ufw` firewall is on, open the ports:
+
+```sh
+sudo ufw allow http
+sudo ufw allow https
+```
+
+</Only>
+
+<Only method="binary" system="fedora">
+
+Open the ports in the firewall:
+
+```sh
+sudo firewall-cmd --permanent --add-service=http --add-service=https
+sudo firewall-cmd --reload
+```
+
+</Only>
+
+<Only method="docker">
+
+In the `fastodon` directory, save this as `Caddyfile`, using your domain:
+
+```text
+social.example.com {
+	reverse_proxy mastodon:3000
+}
+```
+
+And this as `compose.override.yml`:
+
+```yaml
+services:
+  caddy:
+    container_name: mastodon-caddy
+    restart: always
+    image: caddy:latest
+    networks:
+      - external_network
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy:/data
+```
+
+Then start it:
+
+```sh
+docker compose up -d
+```
+
+After changing the `Caddyfile`, run `docker compose restart caddy`.
+
+</Only>
+
+## Sign in
+
+Open `https://social.example.com` and sign in with the admin email and password. Set the server's
+description and rules under **Preferences → Administration**.
+
+</div>
+
+## Run commands
+
+<Only method="binary" system="ubuntu debian fedora arch linux linux-musl">
+
+```sh
+sudo -iu mastodon
+cd ~/live
+mastodon accounts modify alice --role Moderator
+```
+
+</Only>
+
+<Only method="binary" system="alpine">
+
+```sh
+su - mastodon
+cd live
+mastodon accounts modify alice --role Moderator
+```
+
+</Only>
+
+<Only method="binary" os="macos">
+
+```sh
+cd ~/fastodon
+mastodon accounts modify alice --role Moderator
+```
+
+</Only>
+
+<Only method="binary" os="windows">
+
+```powershell
+cd C:\fastodon\live
+mastodon accounts modify alice --role Moderator
+```
+
+</Only>
+
+<Only method="docker">
+
+```sh
+docker compose run --rm mastodon mastodon accounts modify alice --role Moderator
+```
+
+</Only>
+
+All commands: [Commands](/reference/commands).
