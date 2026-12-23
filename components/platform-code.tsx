@@ -2,7 +2,7 @@ import { highlight } from "fumadocs-core/highlight"
 import defaultMdxComponents from "fumadocs-ui/mdx"
 import { Only } from "@/components/install-selector"
 import { codeThemes } from "@/lib/code-theme"
-import { archiveName, directoryName, imageTag, type Platform, platforms, versions } from "@/lib/platforms"
+import { archiveName, directoryName, type Platform, platforms, versions } from "@/lib/platforms"
 
 // defaultColor: false keeps Shiki's theme background off, as in Markdown code blocks.
 function render(code: string, lang: string) {
@@ -49,13 +49,13 @@ export async function PlatformCode({ code, lang = "sh", os }: { code: string; la
 
 /**
  * A code block for each release, of which the page shows the chosen one. `code` may use {version},
- * as in v5.0.0, and {tag}, the image tag, as in 5.0.0.
+ * as in v5.0.0, which is also the image tag.
  */
 export async function ReleaseCode({ code, lang = "sh" }: { code: string; lang?: string }) {
   const blocks = await Promise.all(
     versions.map(async (version) => ({
       version,
-      block: await render(code.replaceAll("{version}", version).replaceAll("{tag}", imageTag(version)), lang),
+      block: await render(code.replaceAll("{version}", version), lang),
     })),
   )
   return blocks.map(({ version, block }) => (

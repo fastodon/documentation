@@ -22,7 +22,7 @@ You also need:
 
 ```sh
 sudo apt update
-sudo apt install postgresql redis-server ffmpeg libvips-tools file
+sudo apt install --no-install-recommends postgresql redis-server ffmpeg libvips-tools file ca-certificates
 sudo -u postgres createuser --createdb mastodon
 ```
 
@@ -32,7 +32,7 @@ sudo -u postgres createuser --createdb mastodon
 
 ```sh
 sudo dnf install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm
-sudo dnf install --allowerasing postgresql-server valkey ffmpeg vips-tools file
+sudo dnf install --allowerasing --setopt=install_weak_deps=False postgresql-server valkey ffmpeg vips-tools file
 sudo postgresql-setup --initdb
 sudo systemctl enable --now postgresql valkey
 sudo -u postgres createuser --createdb mastodon
@@ -204,7 +204,7 @@ Downloaded in a browser? Run `xattr -dr com.apple.quarantine` on the directory.
   code={`
 mkdir fastodon && cd fastodon
 curl -fLO https://raw.githubusercontent.com/fastodon/fastodon/main/crates/server/deploy/compose.yml
-echo "MASTODON_IMAGE=fastodon/fastodon:{tag}" > .env
+echo "MASTODON_IMAGE=fastodon/fastodon:{version}" > .env
 `}
 />
 
@@ -217,7 +217,7 @@ echo "MASTODON_IMAGE=fastodon/fastodon:{tag}" > .env
   code={`
 mkdir fastodon; cd fastodon
 curl.exe -fLO https://raw.githubusercontent.com/fastodon/fastodon/main/crates/server/deploy/compose.yml
-Set-Content .env "MASTODON_IMAGE=fastodon/fastodon:{tag}" -Encoding ascii
+Set-Content .env "MASTODON_IMAGE=fastodon/fastodon:{version}" -Encoding ascii
 `}
 />
 

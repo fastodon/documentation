@@ -13,11 +13,6 @@ export type Version = string
 export const versions: Version[] = (process.env.FASTODON_VERSIONS ?? "").split(" ").filter(Boolean)
 export const latestVersion: Version = versions[0] ?? ""
 
-/** A release as a container image tag: the version without the `v`. */
-export function imageTag(version: string) {
-  return version.replace(/^v/, "")
-}
-
 export type Method = "binary" | "docker"
 export type OS = "linux" | "macos" | "windows"
 /**

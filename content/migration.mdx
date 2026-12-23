@@ -2,7 +2,7 @@
 title: Migrate from Mastodon
 ---
 
-<InstallSelector lead="Migrate to" />
+<InstallSelector lead="Migrate to Fastodon" />
 
 Fastodon uses Mastodon's database, Redis, media and `.env.production` as they are.
 
@@ -112,7 +112,7 @@ Pull the image while Mastodon still runs:
 
 <ReleaseCode
   code={`
-docker pull fastodon/fastodon:{tag}
+docker pull fastodon/fastodon:{version}
 `}
 />
 
@@ -192,7 +192,7 @@ If `DB_HOST` in `.env.production` is a socket path, change it to `localhost`.
 docker compose down
 mv docker-compose.yml docker-compose.mastodon.yml
 curl -fLO https://raw.githubusercontent.com/fastodon/fastodon/main/crates/server/deploy/compose.yml
-echo "MASTODON_IMAGE=fastodon/fastodon:{tag}" >> .env
+echo "MASTODON_IMAGE=fastodon/fastodon:{version}" >> .env
 echo "POSTGRES_VERSION=14" >> .env
 `}
 />
@@ -207,7 +207,7 @@ echo "POSTGRES_VERSION=14" >> .env
 docker compose down
 Move-Item docker-compose.yml docker-compose.mastodon.yml
 curl.exe -fLO https://raw.githubusercontent.com/fastodon/fastodon/main/crates/server/deploy/compose.yml
-Add-Content .env "MASTODON_IMAGE=fastodon/fastodon:{tag}" -Encoding ascii
+Add-Content .env "MASTODON_IMAGE=fastodon/fastodon:{version}" -Encoding ascii
 Add-Content .env "POSTGRES_VERSION=14" -Encoding ascii
 `}
 />

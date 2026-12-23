@@ -15,8 +15,8 @@
 :root,
 .dark {
   color-scheme: dark;
-  /* Near black, tinted with fastodon.org's nightshade-900 (#1d0023), for contrast. */
-  --fd-base: #060008;
+  /* docs.joinmastodon.org's background. */
+  --fd-base: #181821;
   --color-fd-background: var(--fd-base);
   --color-fd-foreground: #ffffff;
   --color-fd-muted: color-mix(in oklab, #4e155a 30%, var(--fd-base)); /* nightshade-600 */
