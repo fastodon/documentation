@@ -310,8 +310,8 @@ const releases: Record<System, string> = {
 /** The minimum server for the chosen setup. */
 export function Requirements() {
   const choice = useChoice()
-  let system = releases[choice.system]
-  if (choice.method === "docker") system = osOf(choice.system) === "linux" ? "Docker Engine with Compose" : "Docker Desktop"
+  const docker = choice.method === "docker"
+  const system = docker ? "Docker Engine with Compose" : releases[choice.system]
   return (
     <div className="relative my-6 overflow-auto prose-no-margin">
       <table>
@@ -327,8 +327,8 @@ export function Requirements() {
           <tr>
             <td>{system}</td>
             <td>1 core</td>
-            <td>384 MB</td>
-            <td>1 GB</td>
+            <td>128 MB</td>
+            <td>{docker ? "2 GB" : "1 GB"}</td>
           </tr>
         </tbody>
       </table>

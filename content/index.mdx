@@ -22,7 +22,7 @@ You also need:
 
 ```sh
 sudo apt update
-sudo apt install postgresql redis-server ffmpeg libvips-tools
+sudo apt install postgresql redis-server ffmpeg libvips-tools file
 sudo -u postgres createuser --createdb mastodon
 ```
 
@@ -32,7 +32,7 @@ sudo -u postgres createuser --createdb mastodon
 
 ```sh
 sudo dnf install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm
-sudo dnf install --allowerasing postgresql-server valkey ffmpeg vips-tools
+sudo dnf install --allowerasing postgresql-server valkey ffmpeg vips-tools file
 sudo postgresql-setup --initdb
 sudo systemctl enable --now postgresql valkey
 sudo -u postgres createuser --createdb mastodon
@@ -43,7 +43,7 @@ sudo -u postgres createuser --createdb mastodon
 <Only method="binary" system="arch">
 
 ```sh
-sudo pacman -S --needed postgresql valkey ffmpeg libvips
+sudo pacman -S --needed postgresql valkey ffmpeg libvips file
 sudo -u postgres initdb -D /var/lib/postgres/data
 sudo systemctl enable --now postgresql valkey
 sudo -u postgres createuser --createdb mastodon
@@ -56,7 +56,7 @@ sudo -u postgres createuser --createdb mastodon
 As root, with the community repository enabled:
 
 ```sh
-apk add curl postgresql19 valkey ffmpeg vips-tools
+apk add curl postgresql19 valkey ffmpeg vips-tools file
 rc-update add postgresql default
 rc-update add valkey default
 rc-service postgresql start
@@ -71,7 +71,7 @@ on another release, use the newest that `apk search postgresql1` lists (14 or ne
 
 <Only method="binary" system="linux linux-musl">
 
-Install and start PostgreSQL 14+ and Redis or Valkey, install ffmpeg and libvips 8.13+, then:
+Install and start PostgreSQL 14+ and Redis or Valkey, install ffmpeg, libvips 8.13+ and `file`, then:
 
 ```sh
 sudo -u postgres createuser --createdb mastodon
@@ -163,7 +163,11 @@ docker compose version
 
 <Only method="docker" os="macos windows">
 
-Install and start [Docker Desktop](https://docs.docker.com/desktop/).
+Install and start Docker with the Compose plugin, then check:
+
+```sh
+docker compose version
+```
 
 </Only>
 
